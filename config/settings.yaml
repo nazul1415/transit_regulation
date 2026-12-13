@@ -19,10 +19,11 @@ qdrant:
 
 embeddings:
   provider: openai_compatible      # openai_compatible | hashing (solo pruebas)
-  base_url: http://localhost:8081/v1
-  model: BAAI/bge-m3
-  dimension: 1024
-  batch_size: 32
+  base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+  model: gemini-embedding-001
+  dimension: 768
+  send_dimensions: true            # Gemini necesita "dimensions"; TEI/vLLM no
+  batch_size: 16
   query_prefix: ""                 # e5: "query: "
   document_prefix: ""              # e5: "passage: "
 

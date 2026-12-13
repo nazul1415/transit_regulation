@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-FastAPI backend (Spanish-language domain and code identifiers) that answers questions about the CDMX Reglamento de Tránsito using RAG with verified citations. No PyTorch: the LLM (Qwen3 via vLLM) and embeddings (bge-m3) are consumed through OpenAI-compatible APIs. See `README.md` for endpoints, deployment and configuration details.
+FastAPI backend (Spanish-language domain and code identifiers) that answers questions about the CDMX Reglamento de Tránsito using RAG with verified citations. No PyTorch: the LLM (Gemini Flash-Lite; Qwen3 via vLLM/Ollama as alternative) and embeddings (Gemini `gemini-embedding-001` at 768 dims; bge-m3 as alternative) are consumed through OpenAI-compatible APIs. See `README.md` for endpoints, deployment and configuration details.
 
 ## Commands
 

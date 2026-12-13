@@ -4,7 +4,7 @@ from app.core.config import BASE_DIR, Settings
 def test_yaml_y_entorno(monkeypatch):
     monkeypatch.setenv("RT_LLM__BASE_URL", "https://gpu.ejemplo/v1")
     monkeypatch.setenv("RT_LLM__API_KEY", "secreto")
-    s = Settings()
+    s = Settings(_env_file=None)  # sin .env local: solo YAML + entorno
     assert s.llm.base_url == "https://gpu.ejemplo/v1"  # entorno gana al YAML
     assert s.llm.model == "Qwen/Qwen3-8B"  # viene del YAML
     assert s.llm.api_key.get_secret_value() == "secreto"
