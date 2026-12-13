@@ -9,7 +9,7 @@ Backend en FastAPI que responde preguntas sobre el Reglamento de Tránsito de la
 - Solo se aceptan citas a fragmentos que estaban en el contexto. Si el modelo inventa un id o menciona un artículo que no se recuperó, la respuesta se descarta y se devuelve "no encontré".
 - Si la búsqueda no tiene soporte suficiente, se responde "no encontré" **sin llamar al LLM**.
 - Si el LLM no responde, se devuelven los fragmentos más relevantes sin resumen (modo degradado).
-- **Sin PyTorch.** No hay entrenamiento ni fine-tuning. El LLM (Gemini Flash-Lite por defecto; también sirve Qwen3 en vLLM u Ollama) y los embeddings (bge-m3) se consumen por API compatible con OpenAI.
+- **Sin PyTorch.** No hay entrenamiento ni fine-tuning. El LLM (Gemini Flash-Lite por defecto; también sirve Qwen3 en vLLM u Ollama) y los embeddings (Gemini `gemini-embedding-001`, 768 dim; bge-m3 como alterno) se consumen por API compatible con OpenAI.
 
 ## Arquitectura
 
@@ -36,7 +36,7 @@ Patrones usados:
 
 ### Flujo de una consulta (`POST /v1/consultas`)
 1. **Referencias exactas**: si la pregunta dice "artículo 14, fracción I, inciso a)", se traen esos fragmentos por filtro de payload y van primero.
-2. **Búsqueda híbrida**: semántica (vector denso de bge-m3) + palabras clave (vector disperso con IDF de Qdrant, tipo BM25, sin descargar modelos), fusionadas con Reciprocal Rank Fusion.
+2. **Búsqueda híbrida**: semántica (vector denso del modelo de embeddings) + palabras clave (vector disperso con IDF de Qdrant, tipo BM25, sin descargar modelos), fusionadas con Reciprocal Rank Fusion.
 3. **Umbral de soporte**: referencia exacta, o similitud semántica ≥ `min_dense_score`, o cobertura de palabras clave ≥ `min_cobertura_lexica`. Si no, "no encontré".
 4. **Parent document retrieval**: se manda al LLM el artículo padre completo (como lista de fragmentos con id) para no perder la sanción que suele ir al final del artículo.
 5. **LLM** (LangChain `ChatOpenAI` contra cualquier API compatible con OpenAI: Gemini, vLLM, Ollama) devuelve JSON `{encontrado, respuesta, citas: [ids]}`.
@@ -72,9 +72,16 @@ RT_LLM__BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
 RT_LLM__MODEL=gemini-3.5-flash-lite
 RT_LLM__API_KEY=...                              # key de Google AI Studio
 RT_LLM__DISABLE_THINKING=false                   # Gemini no usa los parámetros de vLLM/Ollama
-RT_EMBEDDINGS__BASE_URL=https://tu-servidor-gpu-embeddings/v1   # TEI o vLLM con BAAI/bge-m3
-RT_EMBEDDINGS__API_KEY=...
+RT_EMBEDDINGS__BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+RT_EMBEDDINGS__MODEL=gemini-embedding-001
+RT_EMBEDDINGS__DIMENSION=768
+RT_EMBEDDINGS__SEND_DIMENSIONS=true              # Gemini necesita "dimensions"
+RT_EMBEDDINGS__API_KEY=...                       # la misma key de Gemini
+RT_QDRANT__URL=https://xxxx.cloud.qdrant.io:6333  # Qdrant Cloud
+RT_QDRANT__API_KEY=...
 ```
+
+**Embeddings y cuota gratuita.** Indexar los 768 chunks con Gemini en el nivel gratuito tarda unos 9 minutos: Google responde 429 y el adaptador reintenta esperando (`Retry-After`). Cambiar de modelo o de dimensión obliga a re-indexar con `python -m app.cli ingest --recrear`. Con bge-m3 (alterno) usa `MODEL=BAAI/bge-m3`, `DIMENSION=1024` y `SEND_DIMENSIONS=false`.
 
 **Elegir el modelo de Gemini.** Google retira modelos con frecuencia (`gemini-2.5-flash-lite` ya devuelve 404 a cuentas nuevas). Lista los disponibles para tu key:
 ```bash

@@ -19,6 +19,8 @@ def crear_embeddings(cfg: EmbeddingSettings) -> EmbeddingProvider:
             timeout_s=cfg.timeout_s,
             query_prefix=cfg.query_prefix,
             document_prefix=cfg.document_prefix,
+            send_dimensions=cfg.send_dimensions,
+            max_retries=cfg.max_retries,
         )
     if cfg.provider == "hashing":
         return HashingEmbeddings(dimension=cfg.dimension)

@@ -72,6 +72,9 @@ class EmbeddingSettings(BaseModel):
     # Prefijos para modelos tipo e5 ("query: " / "passage: "). bge-m3 no los necesita.
     query_prefix: str = ""
     document_prefix: str = ""
+    # Gemini (y OpenAI v3) aceptan "dimensions" para acortar el vector; TEI/vLLM no lo necesitan.
+    send_dimensions: bool = False
+    max_retries: int = 8
 
 
 class LLMSettings(BaseModel):
